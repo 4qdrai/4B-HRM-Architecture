@@ -173,8 +173,8 @@ class FLOPProfiler:
         # Operative: K autoregressive passes per step
         operative_flops = num_steps * draft_length * 2 * self.operative_params
 
-        # Tactical: 1 parallel verification per step
-        tactical_flops = num_steps * 2 * self.tactical_params
+        # Tactical: parallel verification pass over draft_length tokens
+        tactical_flops = num_steps * draft_length * 2 * self.tactical_params
 
         # Strategic: only on intervention
         strategic_flops = num_strategic * 2 * self.strategic_params

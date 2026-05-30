@@ -23,8 +23,8 @@ class TestFLOPProfiler:
         mono = profiler.profile_monolithic(70_000_000_000, 4096)
         assert result.total_flops < mono.total_flops
 
-    def test_20x_reduction_claim(self):
-        """Verify the 20.3x compute reduction claim."""
+    def test_flop_reduction_claim(self):
+        """Verify the physics-compliant compute reduction claim."""
         profiler = FLOPProfiler()
         result = profiler.compare(
             sequence_length=4096,
@@ -33,11 +33,11 @@ class TestFLOPProfiler:
             acceptance_rate=0.8,
             strategic_intervention_rate=0.1,
         )
-        # Should achieve >15x reduction (conservative bound)
-        assert result.flop_reduction_factor > 15.0, (
-            f"Expected >15x reduction, got {result.flop_reduction_factor:.1f}x"
+        # Should achieve >5x reduction with corrected speculative FLOP math
+        assert result.flop_reduction_factor > 5.0, (
+            f"Expected >5x reduction, got {result.flop_reduction_factor:.1f}x"
         )
-        assert result.compute_savings_percent > 90.0
+        assert result.compute_savings_percent > 80.0
 
     def test_sweep(self):
         profiler = FLOPProfiler()
@@ -56,11 +56,11 @@ class TestKVCacheProfiler:
         assert result.attention_matrix_ops > 0
 
     def test_50x_memory_reduction_claim(self):
-        """Verify the 50x KV-cache reduction claim for 100K tokens."""
+        """Verify the 50x+ KV-cache reduction claim for 100K tokens."""
         profiler = KVCacheProfiler()
         comparison = profiler.compare_monolithic_vs_fourb(100_000)
-        assert comparison["kv_cache_reduction_factor"] > 30.0, (
-            f"Expected >30x reduction, got {comparison['kv_cache_reduction_factor']:.1f}x"
+        assert comparison["kv_cache_reduction_factor"] > 50.0, (
+            f"Expected >50x reduction, got {comparison['kv_cache_reduction_factor']:.1f}x"
         )
 
     def test_scaling(self):

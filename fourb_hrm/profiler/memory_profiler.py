@@ -99,22 +99,22 @@ class KVCacheProfiler:
         dict
             Comparison metrics.
         """
-        # Monolithic 70B
+        # Monolithic 70B (d_model=8192, layers=80, heads=64)
         mono = self.profile("Monolithic-70B", total_tokens, d_model=8192,
                             num_layers=80, num_heads=64)
 
-        # Strategic Brain: operates on compressed concepts
+        # Strategic Brain (70B model class, operating on compressed concept sequence length)
         concept_tokens = math.ceil(total_tokens / compression_ratio)
-        strategic = self.profile("Strategic-Brain", concept_tokens, d_model=256,
-                                 num_layers=6, num_heads=8)
+        strategic = self.profile("Strategic-Brain", concept_tokens, d_model=8192,
+                                 num_layers=80, num_heads=64)
 
-        # Operative Brain: local chunk only
-        operative = self.profile("Operative-Brain", operative_chunk, d_model=512,
-                                 num_layers=6, num_heads=8)
+        # Operative Brain (1B model class, operating on small local chunk context)
+        operative = self.profile("Operative-Brain", operative_chunk, d_model=2048,
+                                 num_layers=24, num_heads=16)
 
-        # Tactical Brain
-        tactical = self.profile("Tactical-Brain", concept_tokens * 4, d_model=1024,
-                                num_layers=4, num_heads=8)
+        # Tactical Brain (7B model class, operating on generated milestones)
+        tactical = self.profile("Tactical-Brain", concept_tokens * 4, d_model=4096,
+                                num_layers=32, num_heads=32)
 
         fourb_total_kv = strategic.kv_cache_bytes + operative.kv_cache_bytes + tactical.kv_cache_bytes
         fourb_total_ops = strategic.attention_matrix_ops + operative.attention_matrix_ops + tactical.attention_matrix_ops

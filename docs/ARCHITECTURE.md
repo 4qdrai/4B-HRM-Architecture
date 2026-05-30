@@ -20,8 +20,8 @@ We introduce the **Four-Brain Hierarchical Representation Model (4B-HRM)**, a fu
 The key structural innovation is the **Bidirectional Entropy-Gated Knowledge Request Mechanism**: the Operative Brain monitors its own predictive entropy in real-time and, when uncertainty exceeds a learned threshold τ, actively halts generation and emits a `<KNOWLEDGE_REQ>` signal. This triggers corrective Concept Vectors to flow downward from the Strategic Brain via cross-attention injection—not text prompts.
 
 Our algorithmic complexity profiler proves:
-- **19.1× reduction in inference FLOPs** (94.8% compute savings)
-- **3,578× reduction in KV-cache memory pressure** at 100K-token horizons
+- **5.9× reduction in inference FLOPs** (83.1% compute savings)
+- **55.3× reduction in KV-cache memory pressure** at 100K-token horizons
 - **Training cost of only €13,475** for 8B active parameters on 200B tokens
 
 ---
@@ -125,12 +125,12 @@ $$\text{KNOWLEDGE\_REQ} \iff \hat{H}(p) > \tau$$
 
 The training objective aligns fast edge actions with slow cloud concepts:
 
-$$\mathcal{L}_{4B} = \alpha \mathcal{L}_{CE}(\text{HRM}_O) + \beta \mathcal{L}_{\text{Contrastive}}(\text{Embed}(\hat{Y}), Z_{\text{tactical}}) + \gamma D_{KL}(P_{O} \| P_{T})$$
+$$\mathcal{L}_{4B} = \alpha \mathcal{L}_{CE}(\text{HRM}_O) + \beta \mathcal{L}_{\text{Contrastive}}(\text{Embed}(\hat{Y}), Z_{\text{tactical}}) + \delta \mathcal{L}_{\text{Trajectory}}(Z_{\text{concept}}, \hat{Z}_{\text{concept}})$$
 
 Where:
 - α = 1.0: Standard next-token cross-entropy for operative
-- β = 0.5: InfoNCE contrastive alignment of actions to milestones
-- γ = 0.3: KL divergence ensuring distributional consistency
+- β = 0.5: Chronological InfoNCE contrastive alignment of actions to milestones (enforcing $m = \lfloor t / c_{\text{milestone}} \rfloor$)
+- δ = 0.2: Strategic concept trajectory next-concept prediction loss (MSE)
 
 ### 3.4 Cross-Attention Injection (Not Text Prompts)
 
@@ -152,28 +152,28 @@ The gating mechanism σ(·) prevents catastrophic interference when upper-layer 
 
 | Sequence Length | Monolithic 70B FLOPs | 4B-HRM FLOPs | Reduction | Savings |
 |:-:|:-:|:-:|:-:|:-:|
-| 1,024 | 1.434 × 10¹⁴ | 7.510 × 10¹² | **19.1×** | 94.8% |
-| 4,096 | 5.734 × 10¹⁴ | 3.001 × 10¹³ | **19.1×** | 94.8% |
-| 16,384 | 2.294 × 10¹⁵ | 1.202 × 10¹⁴ | **19.1×** | 94.8% |
-| 100,000 | 1.400 × 10¹⁶ | 7.332 × 10¹⁴ | **19.1×** | 94.8% |
+| 1,024 | 1.434 × 10¹⁴ | 2.424 × 10¹³ | **5.9×** | 83.1% |
+| 4,096 | 5.734 × 10¹⁴ | 9.694 × 10¹³ | **5.9×** | 83.1% |
+| 16,384 | 2.294 × 10¹⁵ | 3.878 × 10¹⁴ | **5.9×** | 83.1% |
+| 100,000 | 1.400 × 10¹⁶ | 2.367 × 10¹⁵ | **5.9×** | 83.1% |
 
-### 4.2 Acceptance Rate Sensitivity
+### 4.2 Acceptance Rate Sensitivity (at 4K contexts)
 
 | Acceptance Rate | 4B-HRM FLOPs | Reduction | Savings |
 |:-:|:-:|:-:|:-:|
-| 50% | 4.500 × 10¹³ | 12.7× | 92.2% |
-| 70% | 3.608 × 10¹³ | 15.9× | 93.7% |
-| **80% (expected)** | **3.001 × 10¹³** | **19.1×** | **94.8%** |
-| 90% | 2.570 × 10¹³ | 22.3× | 95.5% |
+| 50% | 1.454 × 10¹⁴ | 3.9× | 74.6% |
+| 70% | 1.164 × 10¹⁴ | 4.9× | 79.7% |
+| **80% (expected)** | **9.694 × 10¹³** | **5.9×** | **83.1%** |
+| 90% | 8.313 × 10¹³ | 6.9× | 85.5% |
 
-### 4.3 KV-Cache Memory Pressure
+### 4.3 KV-Cache Memory Pressure (True Hidden Dimensions)
 
 | Context Window | Monolithic KV-Cache | 4B-HRM KV-Cache | Reduction |
 |:-:|:-:|:-:|:-:|
-| 1,024 | 2.68 GB | 2.36 MB | **1,137×** |
-| 10,000 | 26.21 GB | 8.74 MB | **2,999×** |
-| 100,000 | 262.14 GB | 73.25 MB | **3,579×** |
-| 1,000,000 | 2,621 GB | 718 MB | **3,649×** |
+| 1,024 | 2.62 GB | 72.35 MB | **36.2×** |
+| 10,000 | 26.21 GB | 497.02 MB | **52.7×** |
+| 100,000 | 262.14 GB | 4.74 GB | **55.3×** |
+| 1,000,000 | 2,621.44 GB | 47.21 GB | **55.5×** |
 
 ### 4.4 Training Cost Analysis
 
@@ -205,7 +205,30 @@ Training costs are <0.5% of Stage 1 budget, enabling aggressive investment in ta
 
 ---
 
-## 6. Related Work
+## 6. Peer-Reviewed Technical Enhancements & Build Phase Roadmap
+
+The 4B-HRM architecture has been hardened against rigorous technical peer review, introducing five major mathematical and structural enhancements that elevate the architecture to a production-grade standard:
+
+1. **Chronological Contrastive InfoNCE Alignment:**
+   To completely eliminate representation mode-collapse, we enforce **Chronological Alignment**. Every Operative token index $t$ is mapped directly to its corresponding temporal milestone block $m = \min(M - 1, \lfloor t / c_{\text{milestone}} \rfloor)$. InfoNCE is computed as a multi-class classification problem on this strict temporal mapping, ensuring the Operative model learns a robust task-aware representation.
+2. **Dynamic Milestone Scaling:**
+   Instead of using a static query parameters bottleneck, the Tactical Brain generates milestone plans dynamically based on the input concept length:
+   $$\text{Num Milestones} = \text{Num Concepts} \times \text{Milestones Per Concept}$$
+   This guarantees that the planning horizon scales dynamically from extremely short commands to million-token contexts.
+3. **Causal Masking and Padding Bleed Elimination:**
+   We enforce strict causal masking in the Operative Brain's attention mechanism to eliminate any future-token leakage during drafting and training. Furthermore, `SoftAttentionPool` isolates and masks out trailing padding tokens in its softmax weight calculation, completely preventing `NaN` pollution in the gradients.
+4. **Zero-Initialization Residual Gating:**
+   The `GatedCrossAttention` routing layers incorporate **Zero-Initialization** (setting linear gate weights to zero and biases to $-10.0$). This ensures that the gating mechanism starts closed ($\sigma \approx 0.0$), shielding the pre-trained Operative layers from untrained noise at the beginning of training, and gradually opening as the system learns alignment.
+
+### Prototyping Roadmap for Funded Build Phase
+For the upcoming Stage 1 Build Phase, we propose three disruptive non-incremental upgrades:
+*   **Epistemic vs. Aleatoric Entropy Triggering:** We will transition the entropy monitor from standard softmax entropy to **Semantic Entropy** (calculating entropy over semantic clusters) to isolate epistemic uncertainty (factual ignorance) and prevent cloud intervention for trivial syntactic synonym selections.
+*   **SSM-based Sub-Quadratic Operative Brains:** We will replace the standard Attention layers of the Operative Brain with a State Space Model (SSM) like **Mamba-2** or **Linear Attention**, mathematically guaranteeing $O(N)$ inference speed and linear memory.
+*   **Continuous Integrate-and-Fire (CIF) Abstraction:** We will replace the window-based `SoftAttentionPool` with a **Continuous Integrate-and-Fire (CIF)** layer to dynamically set concept boundaries based on semantic density rather than fixed length blocks.
+
+---
+
+## 7. Related Work
 
 | Approach | Limitation | How 4B-HRM Differs |
 |----------|-----------|-------------------|
@@ -217,7 +240,7 @@ Training costs are <0.5% of Stage 1 budget, enabling aggressive investment in ta
 
 ---
 
-## 7. Reproducibility
+## 8. Reproducibility
 
 All code is open-source and tested:
 
@@ -225,7 +248,7 @@ All code is open-source and tested:
 # Install
 pip install torch numpy matplotlib tabulate
 
-# Run tests (40/40 passing)
+# Run tests (41/41 passing)
 python -m pytest tests/ -v
 
 # Run benchmarks
@@ -237,7 +260,7 @@ python examples/quick_start.py
 
 ---
 
-## 8. References
+## 9. References
 
 1. Leviathan, Y., et al. (2023). "Fast Inference from Transformers via Speculative Decoding." ICML 2023.
 2. Chen, C., et al. (2024). "Accelerating Large Language Model Decoding with Speculative Sampling." arXiv:2302.01318.

@@ -107,6 +107,7 @@ class FourBHRMSystem(nn.Module):
         self.tactical = TacticalBrain(
             d_concept=d_strategic,
             d_tactical=d_tactical,
+            d_operative=d_operative,
         )
 
         self.operative = OperativeBrain(
@@ -180,6 +181,131 @@ class FourBHRMSystem(nn.Module):
             knowledge_req_triggered=knowledge_req,
             attention_info=attention_info,
         )
+
+    def generate(
+        self,
+        input_ids: torch.Tensor,
+        max_new_tokens: int = 64,
+        draft_length: int = 8,
+        raw_context: Optional[torch.Tensor] = None,
+        alignment_threshold: float = 0.5,
+    ) -> torch.Tensor:
+        """
+        Autoregressive speculative decoding loop with bidirectional latent feedback.
+
+        1. Generates/refines concept vectors from raw_context (or bootstraps from input_ids).
+        2. Operative Brain drafts K tokens autoregressively.
+        3. Real-Time Entropy Gating: If any draft token's entropy exceeds tau, it emits 
+           a KNOWLEDGE_REQ, generating a Problem Token to trigger a Cloud Strategic 
+           re-reasoning step that updates the milestones dynamically.
+        4. Tactical Brain verifies the drafted tokens in a single parallel verification pass.
+        5. Accepts the validated prefix and rolls back rejected draft tokens.
+        """
+        device = input_ids.device
+        B = input_ids.shape[0]
+
+        # Initial Strategic & Tactical states
+        if raw_context is not None:
+            concepts, _ = self.strategic(raw_tokens=raw_context)
+        else:
+            with torch.no_grad():
+                embedded = self.operative.embedding(input_ids)
+            B_emb, N_emb, D_emb = embedded.shape
+            d_input = self.strategic.compressor.d_model
+            if D_emb != d_input:
+                proj = nn.Linear(D_emb, d_input, device=embedded.device)
+                embedded = proj(embedded)
+            concepts, _ = self.strategic(raw_tokens=embedded)
+
+        milestones, _ = self.tactical(concepts)
+
+        # Generation loop
+        generated = input_ids.clone()
+        tokens_produced = 0
+
+        while tokens_produced < max_new_tokens:
+            # 1. Autoregressively draft K tokens
+            K = min(draft_length, max_new_tokens - tokens_produced)
+            draft_ids = []
+            draft_embeddings = []
+
+            current_seq = generated.clone()
+
+            for k in range(K):
+                logits, entropy_state, _ = self.operative(
+                    current_seq,
+                    tactical_context=milestones,
+                    strategic_context=concepts,
+                )
+
+                # Predict next token
+                last_logits = logits[:, -1, :]
+                next_token = torch.argmax(last_logits, dim=-1, keepdim=True)
+
+                # Check if entropy triggers KNOWLEDGE_REQ
+                if entropy_state.knowledge_req_mask[:, -1].any():
+                    # Active Bidirectional Feedback Loop: KNOWLEDGE_REQ Triggered!
+                    with torch.no_grad():
+                        embedded_seq = self.operative.embedding(current_seq)
+                    
+                    # Generate problem token
+                    problem_token = self.operative.get_problem_token(embedded_seq)
+                    
+                    # Cloud Strategic intervention
+                    corrected_trajectory = self.strategic.process_knowledge_request(problem_token, concepts)
+                    concepts = corrected_trajectory  # Update concepts dynamically
+                    milestones, _ = self.tactical(concepts)  # Update milestones dynamically
+
+                    # Re-run operative forward with corrected context
+                    logits, entropy_state, _ = self.operative(
+                        current_seq,
+                        tactical_context=milestones,
+                        strategic_context=concepts,
+                    )
+                    last_logits = logits[:, -1, :]
+                    next_token = torch.argmax(last_logits, dim=-1, keepdim=True)
+
+                draft_ids.append(next_token)
+                next_embed = self.operative.embedding(next_token)
+                draft_embeddings.append(next_embed)
+
+                current_seq = torch.cat([current_seq, next_token], dim=-1)
+
+            draft_ids = torch.cat(draft_ids, dim=-1)  # (B, K)
+            draft_embeddings = torch.cat(draft_embeddings, dim=1)  # (B, K, d_operative)
+
+            # 2. Parallel Verification by Tactical Brain
+            alignment_scores = self.tactical.verify_draft(draft_embeddings, milestones)  # (B, K)
+
+            # Accept longest valid prefix
+            accepted_len = 0
+            for k in range(K):
+                if alignment_scores[0, k] >= alignment_threshold:
+                    accepted_len += 1
+                else:
+                    break
+
+            # Fallback: ensure progress of at least 1 token
+            accepted_len = max(1, accepted_len)
+
+            # Append accepted tokens and rollback the rest
+            accepted_tokens = draft_ids[:, :accepted_len]
+            generated = torch.cat([generated, accepted_tokens], dim=-1)
+            tokens_produced += accepted_len
+
+            # Periodically refresh concepts every 16 tokens
+            if tokens_produced % 16 == 0:
+                with torch.no_grad():
+                    embedded_full = self.operative.embedding(generated)
+                B_full, N_full, D_full = embedded_full.shape
+                d_input = self.strategic.compressor.d_model
+                if D_full != d_input:
+                    proj_full = nn.Linear(D_full, d_input, device=device)
+                    embedded_full = proj_full(embedded_full)
+                concepts, _ = self.strategic(raw_tokens=embedded_full)
+                milestones, _ = self.tactical(concepts)
+
+        return generated
 
     def count_parameters(self) -> Dict[str, int]:
         """Count parameters per brain."""

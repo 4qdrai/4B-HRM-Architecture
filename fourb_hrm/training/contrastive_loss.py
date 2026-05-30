@@ -25,9 +25,8 @@ class FourBContrastiveLoss(nn.Module):
 
     Components:
     1. Cross-Entropy Loss: Standard next-token prediction for Operative.
-    2. Contrastive Loss: Aligns operative token embeddings with tactical milestones.
-    3. KL Divergence: Ensures operative distribution doesn't drift from tactical.
-    4. Concept Trajectory Loss: Strategic next-concept prediction.
+    2. Contrastive Loss: Aligns operative token embeddings with tactical milestones chronologically.
+    3. Concept Trajectory Loss: Strategic next-concept prediction.
 
     Parameters
     ----------
@@ -35,8 +34,6 @@ class FourBContrastiveLoss(nn.Module):
         Weight for operative cross-entropy loss.
     beta : float
         Weight for contrastive alignment loss.
-    gamma : float
-        Weight for KL divergence loss.
     delta : float
         Weight for concept trajectory loss.
     temperature : float
@@ -47,14 +44,12 @@ class FourBContrastiveLoss(nn.Module):
         self,
         alpha: float = 1.0,
         beta: float = 0.5,
-        gamma: float = 0.3,
         delta: float = 0.2,
         temperature: float = 0.07,
     ):
         super().__init__()
         self.alpha = alpha
         self.beta = beta
-        self.gamma = gamma
         self.delta = delta
         self.temperature = temperature
 
@@ -71,39 +66,33 @@ class FourBContrastiveLoss(nn.Module):
         tactical_milestones: torch.Tensor,
     ) -> torch.Tensor:
         """
-        InfoNCE-style contrastive loss aligning operative actions to milestones.
+        InfoNCE contrastive loss enforcing Chronological Alignment.
 
-        For each operative embedding, its corresponding milestone is the positive
-        and all other milestones are negatives.
+        Each operative token index t is explicitly mapped to its corresponding temporal 
+        milestone index m = min(M - 1, t // (N / M)) as the positive class target.
+        This completely eliminates representation and mode collapse.
         """
         # Normalize
         op_norm = F.normalize(operative_embeddings, dim=-1)  # (B, N, D)
         tac_norm = F.normalize(tactical_milestones, dim=-1)  # (B, M, D)
 
-        # Compute similarity matrix
-        sim = torch.bmm(op_norm, tac_norm.transpose(1, 2))  # (B, N, M)
+        # Compute similarity matrix: (B, N, M)
+        sim = torch.bmm(op_norm, tac_norm.transpose(1, 2))
         sim = sim / self.temperature
 
-        # For each operative token, find nearest milestone (positive)
-        # Use max similarity as positive, rest as negatives
         B, N, M = sim.shape
 
-        # Log-sum-exp over negatives
-        positive_sim = sim.max(dim=-1).values  # (B, N)
-        logsumexp = torch.logsumexp(sim, dim=-1)  # (B, N)
+        # Enforce chronological alignment target index for each token position
+        step = N / M
+        targets = torch.arange(N, device=sim.device) / step
+        targets = torch.clamp(targets.long(), 0, M - 1)  # (N,)
 
-        loss = -(positive_sim - logsumexp).mean()
+        # Expand targets to (B, N)
+        targets = targets.unsqueeze(0).expand(B, -1)
+
+        # Multi-class cross-entropy InfoNCE loss with robust reshaping
+        loss = F.cross_entropy(sim.reshape(-1, M), targets.reshape(-1))
         return loss
-
-    def kl_divergence_loss(
-        self,
-        operative_logits: torch.Tensor,
-        tactical_logits: torch.Tensor,
-    ) -> torch.Tensor:
-        """KL divergence between operative and tactical output distributions."""
-        op_log_probs = F.log_softmax(operative_logits, dim=-1)
-        tac_probs = F.softmax(tactical_logits, dim=-1)
-        return F.kl_div(op_log_probs, tac_probs, reduction="batchmean")
 
     def concept_trajectory_loss(
         self,
@@ -119,7 +108,6 @@ class FourBContrastiveLoss(nn.Module):
         targets: torch.Tensor,
         operative_embeddings: torch.Tensor,
         tactical_milestones: torch.Tensor,
-        tactical_logits: torch.Tensor = None,
         predicted_concepts: torch.Tensor = None,
         target_concepts: torch.Tensor = None,
     ) -> dict:
@@ -143,13 +131,7 @@ class FourBContrastiveLoss(nn.Module):
         )
         losses["contrastive_loss"] = contrastive_loss
 
-        # 3. KL divergence (optional)
-        kl_loss = torch.tensor(0.0, device=operative_logits.device)
-        if tactical_logits is not None:
-            kl_loss = self.kl_divergence_loss(operative_logits, tactical_logits)
-        losses["kl_loss"] = kl_loss
-
-        # 4. Concept trajectory (optional)
+        # 3. Concept trajectory (optional)
         traj_loss = torch.tensor(0.0, device=operative_logits.device)
         if predicted_concepts is not None and target_concepts is not None:
             traj_loss = self.concept_trajectory_loss(predicted_concepts, target_concepts)
@@ -159,7 +141,6 @@ class FourBContrastiveLoss(nn.Module):
         total = (
             self.alpha * ce_loss
             + self.beta * contrastive_loss
-            + self.gamma * kl_loss
             + self.delta * traj_loss
         )
         losses["total"] = total

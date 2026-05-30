@@ -58,13 +58,14 @@ class SoftAttentionPool(nn.Module):
         self.gate = nn.Linear(d_input, 1, bias=False)
         self.layer_norm = nn.LayerNorm(d_input)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, attention_mask: Optional[torch.Tensor] = None) -> torch.Tensor:
         """
         Parameters
         ----------
         x : torch.Tensor
-            Shape (batch, seq_len, d_input). seq_len must be divisible
-            by window_size.
+            Shape (batch, seq_len, d_input).
+        attention_mask : torch.Tensor, optional
+            Boolean mask of shape (batch, seq_len) where True is valid and False is padding.
 
         Returns
         -------
@@ -74,20 +75,36 @@ class SoftAttentionPool(nn.Module):
         B, N, D = x.shape
         c = self.window_size
 
+        # Prepare attention mask
+        if attention_mask is None:
+            attention_mask = torch.ones((B, N), dtype=torch.bool, device=x.device)
+
         # Pad if sequence length is not divisible by window size
         remainder = N % c
         if remainder != 0:
             pad_len = c - remainder
             x = F.pad(x, (0, 0, 0, pad_len))
+            attention_mask = F.pad(attention_mask, (0, pad_len), value=False)
             N = x.shape[1]
 
         # Reshape into windows: (B, M, c, D)
         M = N // c
         x_windows = x.view(B, M, c, D)
+        mask_windows = attention_mask.view(B, M, c)
 
         # Compute attention weights within each window
         gate_logits = self.gate(x_windows).squeeze(-1)  # (B, M, c)
+
+        # Avoid NaN in softmax if an entire window is masked out (e.g. trailing padding windows)
+        window_all_masked = ~mask_windows.any(dim=-1, keepdim=True)  # (B, M, 1)
+        safe_mask = mask_windows | window_all_masked  # (B, M, c)
+
+        # Mask gate logits: set invalid positions to -inf
+        gate_logits = gate_logits.masked_fill(~safe_mask, float('-inf'))
         attn_weights = F.softmax(gate_logits, dim=-1)    # (B, M, c)
+
+        # Zero out weights for windows that were originally fully masked
+        attn_weights = attn_weights.masked_fill(window_all_masked, 0.0)
 
         # Weighted sum within each window
         pooled = torch.einsum("bmc,bmcd->bmd", attn_weights, x_windows)
@@ -204,8 +221,8 @@ class ConceptCompressor(nn.Module):
         # Project to concept dimensionality
         h = self.input_projection(x)  # (B, N, d_concept)
 
-        # Soft-attention pooling: compress c tokens → 1 concept
-        concepts = self.pool(h)  # (B, M, d_concept)
+        # Soft-attention pooling: compress c tokens → 1 concept with padding masking
+        concepts = self.pool(h, attention_mask=attention_mask)  # (B, M, d_concept)
 
         # Add positional encoding to concept tokens
         M = concepts.shape[1]

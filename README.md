@@ -77,9 +77,9 @@ Instead of forcing every token through the same massive model, 4B-HRM **routes c
 
 | Metric | Monolithic 70B | 4B-HRM | Improvement |
 |:--|--:|--:|:--|
-| FLOPs (4K tokens) | 5.73 × 10¹⁴ | 3.00 × 10¹³ | **19.1× reduction** |
-| KV-Cache (100K tokens) | 262.14 GB | 73.25 MB | **3,579× reduction** |
-| Attention Ops (100K) | 1.31 × 10¹⁶ | 1.34 × 10¹¹ | **97,637× reduction** |
+| FLOPs (4K tokens) | 5.73 × 10¹⁴ | 9.69 × 10¹³ | **5.9× reduction** (83.1% savings) |
+| KV-Cache (100K tokens) | 262.14 GB | 4.74 GB | **55.3× reduction** |
+| Attention Ops (100K) | 1.31 × 10¹⁶ | 2.38 × 10¹¹ | **54,923× reduction** |
 | Training Cost | ~€10M+ | €13,475 | **<0.5% of budget** |
 
 ### Scaling Properties
@@ -88,10 +88,10 @@ The advantage grows with context length:
 
 ```
 Context Length    KV-Cache Reduction    Attention Ops Reduction
-      1K              1,137×                    ~1,000×
-     10K              2,999×                   ~10,000×
-    100K              3,579×                   ~97,637×
-      1M              3,649×                  ~980,000×
+      1K               36.2×                     ~1,000×
+      10K              52.7×                    ~10,000×
+     100K              55.3×                    ~54,923×
+      1M               55.5×                   ~549,000×
 ```
 
 > Full benchmark details: [docs/BENCHMARK_RESULTS.md](docs/BENCHMARK_RESULTS.md)
@@ -137,11 +137,11 @@ Output:
     KNOWLEDGE_REQ triggered: True
 
 [3] Running FLOP profiler (4096 tokens)...
-    Compute reduction:     19.1x
-    Savings:               94.8%
+    Compute reduction:     5.9x
+    Savings:               83.1%
 
 [4] Running KV-cache profiler (100K tokens)...
-    Memory reduction:      3578.6x
+    Memory reduction:      55.3x
 
   ✅ All demonstrations complete!
 ```
@@ -156,7 +156,7 @@ python benchmarks/run_compute_profiler.py
 
 ```bash
 python -m pytest tests/ -v
-# 40 passed, 0 failed
+# 41 passed, 0 failed
 ```
 
 ---
@@ -167,7 +167,7 @@ python -m pytest tests/ -v
 
 The training objective aligns fast edge intuition with deep cloud reasoning:
 
-$$\mathcal{L}_{4B} = \alpha \mathcal{L}_{CE}(\text{HRM}_O) + \beta \mathcal{L}_{\text{Contrastive}}(\text{Embed}(\hat{Y}), Z_{\text{tactical}}) + \gamma D_{KL}(P_O \| P_T)$$
+$$\mathcal{L}_{4B} = \alpha \mathcal{L}_{CE}(\text{HRM}_O) + \beta \mathcal{L}_{\text{Contrastive}}(\text{Embed}(\hat{Y}), Z_{\text{tactical}}) + \delta \mathcal{L}_{\text{Trajectory}}(Z_{\text{concept}}, \hat{Z}_{\text{concept}})$$
 
 ### Entropy-Gated Knowledge Request
 

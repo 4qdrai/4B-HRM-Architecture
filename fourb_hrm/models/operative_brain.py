@@ -119,8 +119,9 @@ class OperativeBrain(nn.Module):
         # Embed tokens
         h = self.embedding(input_ids) + self.pos_embedding(positions)
 
-        # Self-attention layers
-        h = self.layers(h)
+        # Self-attention layers with causal masking to prevent future token leaks
+        causal_mask = nn.Transformer.generate_square_subsequent_mask(N).to(h.device)
+        h = self.layers(h, mask=causal_mask, is_causal=True)
 
         # Inject upper-layer context if available
         attention_info = {}

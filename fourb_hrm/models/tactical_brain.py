@@ -39,6 +39,7 @@ class TacticalBrain(nn.Module):
         self,
         d_concept: int = 256,
         d_tactical: int = 1024,
+        d_operative: int = 512,
         num_milestones: int = 4,
         num_layers: int = 4,
         num_heads: int = 8,
@@ -47,6 +48,9 @@ class TacticalBrain(nn.Module):
         super().__init__()
         self.num_milestones = num_milestones
 
+        # Project draft embeddings from operative dimension to tactical space
+        self.draft_projection = nn.Linear(d_operative, d_tactical)
+
         # Expand concept vectors to tactical space
         self.concept_to_tactical = nn.Sequential(
             nn.Linear(d_concept, d_tactical),
@@ -54,10 +58,9 @@ class TacticalBrain(nn.Module):
             nn.LayerNorm(d_tactical),
         )
 
-        # Milestone generation queries (learned)
-        self.milestone_queries = nn.Parameter(
-            torch.randn(1, num_milestones, d_tactical) * 0.02
-        )
+        # Dynamic milestone queries: project each concept to milestones_per_concept queries
+        self.milestones_per_concept = num_milestones
+        self.query_generator = nn.Linear(d_concept, self.milestones_per_concept * d_tactical)
 
         # Cross-attention: milestone queries attend to concept vectors
         self.cross_attn = nn.MultiheadAttention(
@@ -85,7 +88,7 @@ class TacticalBrain(nn.Module):
         self, concept_vectors: torch.Tensor,
     ) -> Tuple[torch.Tensor, torch.Tensor]:
         """
-        Translate concept vectors into tactical milestone vectors.
+        Translate concept vectors into tactical milestone vectors dynamically.
 
         Parameters
         ----------
@@ -95,16 +98,19 @@ class TacticalBrain(nn.Module):
         Returns
         -------
         Tuple[torch.Tensor, torch.Tensor]
-            - milestones: (batch, num_milestones, d_tactical)
-            - feasibility: (batch, num_milestones, 1) — execution feasibility scores
+            - milestones: (batch, num_concepts * milestones_per_concept, d_tactical)
+            - feasibility: (batch, num_concepts * milestones_per_concept, 1) — execution feasibility scores
         """
-        B = concept_vectors.shape[0]
+        B, num_concepts, _ = concept_vectors.shape
 
         # Project concepts to tactical space
         tactical_ctx = self.concept_to_tactical(concept_vectors)
 
-        # Expand milestone queries for batch
-        queries = self.milestone_queries.expand(B, -1, -1)
+        # Generate dynamic queries from concept vectors
+        # Shape: (B, num_concepts, milestones_per_concept * d_tactical)
+        queries = self.query_generator(concept_vectors)
+        # Reshape to (B, num_concepts * milestones_per_concept, d_tactical)
+        queries = queries.view(B, num_concepts * self.milestones_per_concept, -1)
 
         # Cross-attend: milestones attend to concepts
         milestones, _ = self.cross_attn(queries, tactical_ctx, tactical_ctx)
@@ -127,7 +133,7 @@ class TacticalBrain(nn.Module):
         Parameters
         ----------
         draft_embeddings : torch.Tensor
-            Shape (batch, K, d_tactical) — embedded draft tokens.
+            Shape (batch, K, d_operative) or (batch, K, d_tactical) — embedded draft tokens.
         milestones : torch.Tensor
             Shape (batch, num_milestones, d_tactical).
 
@@ -136,6 +142,10 @@ class TacticalBrain(nn.Module):
         torch.Tensor
             Acceptance scores per drafted token, shape (batch, K).
         """
+        # Project draft to tactical space if shape differs
+        if draft_embeddings.shape[-1] != milestones.shape[-1]:
+            draft_embeddings = self.draft_projection(draft_embeddings)
+
         # Cross-attend draft to milestones
         verified, attn = self.cross_attn(draft_embeddings, milestones, milestones)
 

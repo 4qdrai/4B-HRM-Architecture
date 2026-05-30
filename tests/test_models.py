@@ -41,8 +41,9 @@ class TestTacticalBrain:
         )
         concepts = torch.randn(2, 10, 32)
         milestones, feasibility = brain(concepts)
-        assert milestones.shape == (2, 4, 64)
-        assert feasibility.shape == (2, 4, 1)
+        # Dynamically generates 4 milestones per concept vector: 10 concepts * 4 milestones_per_concept = 40
+        assert milestones.shape == (2, 40, 64)
+        assert feasibility.shape == (2, 40, 1)
         assert (feasibility >= 0).all() and (feasibility <= 1).all()
 
     def test_verify_draft(self):
@@ -110,6 +111,27 @@ class TestFourBHRMSystem:
         assert output.concept_vectors.shape[2] == 32
         assert output.milestone_vectors.shape[2] == 128
         assert isinstance(output.knowledge_req_triggered, bool)
+
+    def test_speculative_generate(self):
+        system = FourBHRMSystem(
+            vocab_size=1000, d_operative=64, d_tactical=128,
+            d_strategic=32, d_input=128, compression_ratio=10,
+            entropy_threshold=0.1,  # low threshold to guarantee triggering knowledge requests
+        )
+        ids = torch.randint(0, 1000, (1, 10))
+        raw_ctx = torch.randn(1, 50, 128)
+        
+        # Test generate method with execution
+        generated = system.generate(
+            ids,
+            max_new_tokens=15,
+            draft_length=4,
+            raw_context=raw_ctx,
+            alignment_threshold=0.3,
+        )
+        
+        # Verify length matches: original N=10 + new_tokens=15 = 25 tokens
+        assert generated.shape == (1, 25)
 
     def test_parameter_counting(self):
         system = FourBHRMSystem(

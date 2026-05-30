@@ -32,6 +32,10 @@ class GatedCrossAttention(nn.Module):
         self.W_V = nn.Linear(d_context, d_query, bias=False)
         self.W_O = nn.Linear(d_query, d_query, bias=False)
         self.gate = nn.Sequential(nn.Linear(d_query * 2, d_query), nn.Sigmoid())
+        # Zero-initialization: starts the gate completely closed (~0.0) to prevent untrained noise pollution
+        nn.init.zeros_(self.gate[0].weight)
+        nn.init.constant_(self.gate[0].bias, -10.0)
+
         self.dropout = nn.Dropout(dropout)
         self.layer_norm = nn.LayerNorm(d_query)
 

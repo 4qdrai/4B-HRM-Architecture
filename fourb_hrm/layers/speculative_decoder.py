@@ -104,8 +104,8 @@ class BidirectionalSpeculativeDecoder(nn.Module):
         # Operative: K autoregressive forward passes
         op_flops = num_drafted * 2 * self.operative_params
 
-        # Tactical: 1 parallel verification pass over K tokens
-        tac_flops = 2 * self.tactical_params
+        # Tactical: parallel verification pass over num_drafted tokens
+        tac_flops = num_drafted * 2 * self.tactical_params
 
         # Strategic: only if scheduled or KNOWLEDGE_REQ
         strat_flops = 0
