@@ -219,7 +219,7 @@ When triggered, the Operative compresses its state into a "Problem Token" and pu
 
 | Approach | Limitation | 4B-HRM Advantage |
 |:--|:--|:--|
-| **Monolithic Transformers** (GPT-4, Llama) | Computational homogeneity — same FLOPs for every token | Routes by abstraction level → 19× savings |
+| **Monolithic Transformers** (GPT-like / Llama-class) | Computational homogeneity — same FLOPs for every token | Routes by abstraction level → 19× savings |
 | **Speculative Decoding** (Leviathan 2023) | Unidirectional: draft → verify only | **Bidirectional**: entropy-gated upward requests |
 | **Mixture of Experts** (Switch Transformers) | Routes at token level, same abstraction | Routes at **abstraction level** across heterogeneous topologies |
 | **Multi-Agent Wrappers** (AutoGPT, CrewAI) | Text-based communication, no shared latent space | **Latent cross-attention** injection — zero info loss |

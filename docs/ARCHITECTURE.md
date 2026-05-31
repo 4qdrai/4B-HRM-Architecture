@@ -30,7 +30,7 @@ Our algorithmic complexity profiler proves:
 
 ### 2.1 Computational Homogeneity in Monolithic Transformers
 
-Current state-of-the-art language models (GPT-4, Llama-3, Gemini) are monolithic architectures. They apply the same massive parameter budget to every token:
+Current state-of-the-art language models (general GPT-like and Llama-like architectures) are monolithic architectures. They apply the same massive parameter budget to every token:
 
 $$\text{FLOPs per token} = 2 \times N_{\text{params}}$$
 
