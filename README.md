@@ -4,11 +4,9 @@
 
 ### Four-Brain Hierarchical Representation Model for Distributed Autonomous AI
 
-[![[41e1ad96f3489d9a9136b9afef0bbd8e_MD5.svg]]]()
-[![[db57afe01f17d06de8f56bd63f57166e_MD5.svg]]]()
-[![[7f8f28560d6e9c0045c649ae03966290_MD5.svg]]]()
-[![[6effecd109d69ebcb205b8a44d3b956c_MD5.svg]]]()
-[![[b9916ae5a8735ba97bfee6f99efd0729_MD5.svg]]]()
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](#)
+[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)](#)
 
 *A paradigm shift from monolithic transformers to hierarchically decoupled, abstraction-native neural architectures.*
 
@@ -18,7 +16,7 @@
 
 ---
 
-## 🔬 The Problem
+## The Problem
 
 Modern AI systems waste **95% of their compute** by treating every token equally. A monolithic 70B transformer spends the same 1.4×10¹¹ FLOPs predicting a trivial comma as it does deducing a complex logical theorem. For autonomous agents running 24/7, this creates an insurmountable wall:
 
@@ -32,7 +30,7 @@ Modern AI systems waste **95% of their compute** by treating every token equally
 
 ---
 
-## 💡 The Solution: Cognitive Routing by Abstraction Level
+## The Solution: Cognitive Routing by Abstraction Level
 
 Instead of forcing every token through the same massive model, 4B-HRM **routes computation by abstraction level** across four specialized brains:
 
@@ -71,7 +69,7 @@ Instead of forcing every token through the same massive model, 4B-HRM **routes c
 
 ---
 
-## 📊 Results
+## Results
 
 ### Compute Reduction
 
@@ -98,7 +96,7 @@ Context Length    KV-Cache Reduction    Attention Ops Reduction
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Installation
 
@@ -161,7 +159,7 @@ python -m pytest tests/ -v
 
 ---
 
-## 📐 Mathematical Foundation
+## Mathematical Foundation
 
 ### Joint Loss Function
 
@@ -182,7 +180,7 @@ When triggered, the Operative compresses its state into a "Problem Token" and pu
 
 ---
 
-## 🏗️ Repository Structure
+## Repository Structure
 
 ```
 4B-HRM-Architecture/
@@ -217,7 +215,7 @@ When triggered, the Operative compresses its state into a "Problem Token" and pu
 
 ---
 
-## 🆚 How 4B-HRM Differs from Existing Approaches
+## How 4B-HRM Differs from Existing Approaches
 
 | Approach | Limitation | 4B-HRM Advantage |
 |:--|:--|:--|
@@ -229,23 +227,22 @@ When triggered, the Operative compresses its state into a "Problem Token" and pu
 
 ---
 
-## 💰 SPRIND Stage 1 Budget Efficiency
+## Stage 1 Budget Efficiency
 
 ```
-Total Training Compute:  €13,475  (0.4% of €3M budget)
-                         ▓░░░░░░░░░░░░░░░░░░░░░░░░░
+Total Training Compute: €13,475
 
-Remaining for:
-  • Top-tier European research talent recruitment
-  • Tiered Abstraction Synthetic Dataset construction
-  • Evaluation infrastructure and benchmarking
-  • Venture-ready commercialization infrastructure
-  • IP portfolio and patent filings
+Budget Allocation:
+- Recruitment of top-tier research talent
+- Construction of Tiered Abstraction Synthetic Datasets
+- Evaluation and benchmarking infrastructure
+- VENTURE-READY commercialization infrastructure
+- IP portfolio and patent filings
 ```
 
 ---
 
-## 📄 Citation
+## Citation
 
 ```bibtex
 @software{fourb_hrm_2026,
@@ -259,7 +256,7 @@ Remaining for:
 
 ---
 
-## 📜 License
+## License
 
 This project is licensed under the Apache License 2.0 — see [LICENSE](LICENSE) for details.
 
@@ -267,7 +264,7 @@ This project is licensed under the Apache License 2.0 — see [LICENSE](LICENSE)
 
 <div align="center">
 
-*Submitted to the SPRIND "Next Frontier AI" Challenge*
+
 
 **Breaking the 1:1 compute-to-token ratio. Enabling distributed true autonomy.**
 

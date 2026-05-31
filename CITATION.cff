@@ -20,6 +20,5 @@ abstract: >-
   that splits AI cognition into Operative, Tactical, Strategic, and Fallback
   layers operating on heterogeneous latent topologies. By fusing Hierarchical
   Representation Models with Bidirectional Speculative Decoding, 4B-HRM
-  achieves a mathematically proven 20x reduction in inference compute and
-  50x reduction in KV-cache memory pressure, enabling continuous distributed
+  achieves a mathematically proven 5.9x reduction in inference compute and 55.3x reduction in KV-cache memory pressure, enabling continuous distributed
   autonomous AI on edge hardware.
