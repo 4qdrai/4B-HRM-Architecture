@@ -157,11 +157,11 @@ def run_training_cost_analysis():
     print(f"  MFU:                    {mfu:.0%}")
     print(f"  Required GPU-Hours:     {gpu_hours:,.0f}")
     print(f"  Estimated Cost:         €{total_cost:,.0f}")
-    print(f"  SPRIND Stage 1 Budget:  €3,000,000")
+    print(f"  Stage 1 Budget:         €3,000,000")
     print(f"  Compute % of Budget:    {total_cost/3_000_000*100:.1f}%")
     print()
     print(f"  → Training compute is <{total_cost/3_000_000*100:.0f}% of Stage 1 budget")
-    print(f"  → Majority of funding for talent, data, and infrastructure")
+    print(f"  → Majority of budget for talent, data, and infrastructure")
 
 
 def main():

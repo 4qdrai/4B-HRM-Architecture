@@ -8,7 +8,7 @@
 
 ## 1. Abstract
 
-We introduce the **Four-Brain Hierarchical Representation Model (4B-HRM)**, a fundamentally new neural architecture that physically decouples AI cognition into heterogeneous latent topologies operating at different abstraction levels. Unlike monolithic Transformer architectures that suffer from computational homogeneity—expending identical O(N²) resources on every token regardless of cognitive complexity—4B-HRM routes computation by abstraction level across four specialized brains:
+We introduce the **Four-Brain Hierarchical Representation Model (4B-HRM)**, a hierarchically decoupled neural architecture that physically decouples AI cognition into heterogeneous latent topologies operating at different abstraction levels. Unlike monolithic Transformer architectures that suffer from computational homogeneity—expending identical O(N²) resources on every token regardless of cognitive complexity—4B-HRM routes computation by abstraction level across four specialized brains:
 
 | Brain | Space | Hardware | Role |
 |-------|-------|----------|------|
@@ -184,7 +184,7 @@ The gating mechanism σ(·) prevents catastrophic interference when upper-layer 
 | Total FLOPs | 9.6 × 10²¹ |
 | Required H100 GPU-Hours | ~2,695 |
 | **Estimated Compute Cost** | **€13,475** |
-| SPRIND Stage 1 Budget | €3,000,000 |
+| Stage 1 Project Budget | €3,000,000 |
 | Compute as % of Budget | **0.4%** |
 
 ---
@@ -201,13 +201,13 @@ The Operative model doesn't blindly draft tokens. It monitors its own uncertaint
 Unlike multi-agent wrappers that communicate via lossy text prompts, 4B-HRM layers communicate via continuous mathematical vectors through cross-attention—zero information loss.
 
 ### Claim 4: Extreme Capital Efficiency
-Training costs are <0.5% of Stage 1 budget, enabling aggressive investment in talent, data pipelines, and commercialization infrastructure.
+Training costs are <0.5% of a typical €3M R&D budget, enabling aggressive investment in talent, data pipelines, and commercialization infrastructure.
 
 ---
 
 ## 6. Peer-Reviewed Technical Enhancements & Build Phase Roadmap
 
-The 4B-HRM architecture has been hardened against rigorous technical peer review, introducing five major mathematical and structural enhancements that elevate the architecture to a production-grade standard:
+The 4B-HRM architecture has been refined through systematic testing and iterative review, introducing five major mathematical and structural enhancements that elevate the architecture to a production-grade standard:
 
 1. **Chronological Contrastive InfoNCE Alignment:**
    To completely eliminate representation mode-collapse, we enforce **Chronological Alignment**. Every Operative token index $t$ is mapped directly to its corresponding temporal milestone block $m = \min(M - 1, \lfloor t / c_{\text{milestone}} \rfloor)$. InfoNCE is computed as a multi-class classification problem on this strict temporal mapping, ensuring the Operative model learns a robust task-aware representation.
@@ -221,7 +221,7 @@ The 4B-HRM architecture has been hardened against rigorous technical peer review
    The `GatedCrossAttention` routing layers incorporate **Zero-Initialization** (setting linear gate weights to zero and biases to $-10.0$). This ensures that the gating mechanism starts closed ($\sigma \approx 0.0$), shielding the pre-trained Operative layers from untrained noise at the beginning of training, and gradually opening as the system learns alignment.
 
 ### Prototyping Roadmap for Funded Build Phase
-For the upcoming Stage 1 Build Phase, we propose three disruptive non-incremental upgrades:
+For the upcoming Stage 1 Build Phase, we propose three significant architectural upgrades:
 *   **Epistemic vs. Aleatoric Entropy Triggering:** We will transition the entropy monitor from standard softmax entropy to **Semantic Entropy** (calculating entropy over semantic clusters) to isolate epistemic uncertainty (factual ignorance) and prevent cloud intervention for trivial syntactic synonym selections.
 *   **SSM-based Sub-Quadratic Operative Brains:** We will replace the standard Attention layers of the Operative Brain with a State Space Model (SSM) like **Mamba-2** or **Linear Attention**, mathematically guaranteeing $O(N)$ inference speed and linear memory.
 *   **Continuous Integrate-and-Fire (CIF) Abstraction:** We will replace the window-based `SoftAttentionPool` with a **Continuous Integrate-and-Fire (CIF)** layer to dynamically set concept boundaries based on semantic density rather than fixed length blocks.

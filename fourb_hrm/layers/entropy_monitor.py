@@ -7,7 +7,7 @@ When entropy exceeds threshold τ, it triggers a <KNOWLEDGE_REQ> signal,
 halting fast token generation and requesting corrective Concept Vectors
 from the upper layers.
 
-This is the key structural breakthrough of 4B-HRM: the Operative model
+This is the key structural innovation of 4B-HRM: the Operative model
 doesn't blindly draft tokens — it knows when it's uncertain and actively
 requests help.
 

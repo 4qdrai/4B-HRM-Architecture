@@ -96,11 +96,11 @@ Model Flops Utilization: 50%
 Required GPU-Hours:     2,695
 Cost @ €5/GPU-hour:     €13,475
 
-SPRIND Stage 1 Budget:  €3,000,000
+Stage 1 Budget:         €3,000,000
 Compute as % of Budget: 0.4%
 ```
 
-> Training compute is <0.5% of Stage 1 budget. This means >99.5% of SPRIND funding goes directly to talent acquisition, synthetic data pipeline construction, and commercialization infrastructure.
+> Training compute is <0.5% of Stage 1 budget. This means >99.5% of project funding goes directly to talent acquisition, synthetic data pipeline construction, and commercialization infrastructure.
 
 ---
 

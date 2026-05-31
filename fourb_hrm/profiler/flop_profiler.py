@@ -6,7 +6,7 @@ Mathematical proof engine that computes exact FLOP counts for:
 1. Standard monolithic transformer inference
 2. 4B-HRM hierarchical speculative inference
 
-Demonstrates the 20.3x compute reduction claim with rigorous math.
+Demonstrates the 5.9x compute reduction claim with rigorous math.
 """
 
 from __future__ import annotations
