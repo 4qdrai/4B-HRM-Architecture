@@ -3,9 +3,15 @@ message: "If you use this software, please cite it as below."
 title: "4B-HRM: Four-Brain Hierarchical Representation Model Architecture"
 type: software
 authors:
-  - name: "4B-HRM Research Team"
+  - family-names: "Bouzouraa"
+    given-names: "Essayed"
+    title: "Dr-Ing."
+    affiliation: "4QDR.AI Labs"
+    email: "research@4qdr.ai"
+  - name: "4QDR.AI Research Team"
+    affiliation: "4QDR.AI Labs"
 repository-code: "https://github.com/4qdrai/4B-HRM-Architecture"
-license: Apache-2.0
+license: CC-BY-NC-SA-4.0
 version: 0.1.0
 date-released: "2026-05-18"
 keywords:
